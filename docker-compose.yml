@@ -1,15 +1,23 @@
 services:
   ansiauditui:
     build: .
+    image: ancible_web_front_end:latest
     ports:
-      - "8000:8000"
+      - "18080:8000"
     environment:
-      - BIND=0.0.0.0
-      - PORT=8000
+      BIND: "0.0.0.0"
+      PORT: "8000"
+      SECRET_KEY: "${SECRET_KEY:-change-me-in-prod}"
+      SQLITE: "/app/data/ansiaudit.db"
     cap_add:
       - NET_RAW
       - NET_ADMIN
     volumes:
-      - ./data:/app/data
-      - ./logs:/app/logs
-      - ./content:/app/content
+      - ansiauditui-data:/app/data
+      - ansiauditui-logs:/app/logs
+      - ansiauditui-content:/app/content
+
+volumes:
+  ansiauditui-data: {}
+  ansiauditui-logs: {}
+  ansiauditui-content: {}

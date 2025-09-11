@@ -2,38 +2,45 @@
 <html>
   <head>
     <meta charset="utf-8">
-    <title>Ansiaudit UI</title>
+    <title>AnsiauditUI</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
-    <script src="{{ url_for('static', filename='htmx.min.js') }}"></script>
     <script src="{{ url_for('static', filename='poll.js') }}"></script>
   </head>
   <body>
-    <header class="masthead">
-      <h1>Ansiaudit UI</h1>
+    <header>
+      <h1>AnsiauditUI</h1>
       <nav>
-        <a href="{{ url_for('ui.index') }}">Dashboard</a>
-        <a href="{{ url_for('ui.scan') }}">Scan</a>
-        <a href="{{ url_for('ui.assets') }}">Assets</a>
-        <a href="{{ url_for('ui.content_lockdown') }}">Content</a>
-        <a href="{{ url_for('ui.bulk') }}">Bulk</a>
-        <a href="{{ url_for('ui.export_bulk') }}">Export</a>
-        <a href="{{ url_for('ui.ports') }}">Ports</a>
-        <a href="{{ url_for('ui.schedules') }}">Schedules</a>
+        <a href="{{ url_for('ui.index') }}">Home</a>
         <a href="{{ url_for('ui.preflight') }}">Preflight</a>
+        <a href="{{ url_for('ui.ports') }}">Ports</a>
       </nav>
     </header>
-    <main class="container">
+    <main>
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
-          <ul class="flash">
+          <ul class="flashes">
             {% for category, message in messages %}
-            <li class="{{ category }}">{{ message }}</li>
+              <li class="{{ category }}">{{ message }}</li>
             {% endfor %}
           </ul>
         {% endif %}
       {% endwith %}
       {% block content %}{% endblock %}
     </main>
-    <footer class="footer"><small>© 2025 Madrock Advisory — Local only</small></footer>
+
+    <script>
+      (function () {
+        const token = "{{ csrf_token() }}";
+        const m = document.createElement('meta'); m.name = 'csrf-token'; m.content = token; document.head.appendChild(m);
+        document.addEventListener('DOMContentLoaded', () => {
+          document.querySelectorAll('form[method="post"]').forEach(f => {
+            if (!f.querySelector('input[name="csrf_token"]')) {
+              const i = document.createElement('input'); i.type = 'hidden'; i.name = 'csrf_token'; i.value = token;
+              f.appendChild(i);
+            }
+          });
+        });
+      })();
+    </script>
   </body>
 </html>

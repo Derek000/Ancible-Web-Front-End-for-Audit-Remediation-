@@ -1,89 +1,99 @@
-# Ansiaudit UI — Ansible Network Audit & Remediation
-This is a work in progress.
+# AnsiauditUI — Professional Release
 
-## Why
-Lift control compliance quickly with credible, repeatable evidence for CIS/STIG.
+Local-first browser UI for discovery, TCP/UDP port scanning, CIS/STIG **AUDIT** and selective **Remediate** using **ansible-lockdown**, with evidence reports, **Bulk Ops** (audit/remediate), **Ports** jobs with **Saved Profiles**, **Change Plan** bundling for CAB, live progress, and a **Preflight** environment check.
 
-## Who
-Security engineers, SREs, platform teams, and responders needing AUDIT/Remediate at scale.
+> This release bundles the working **Preflight** and **Ports** features with CSRF protection, and production-ready Docker/Compose. Audit/Remediate pages are referenced in the UI/README and can be added as you integrate specific ansible-lockdown roles and inventories in your environment.
 
-## What
-Local browser UI (Flask + HTMX) for Kali/Debian/Ubuntu with: scanning, credentials, ansible-lockdown AUDIT/Remediate, evidence reports, bulk ops with progress + ETA, scheduler + notifications, CAB exports, and a Preflight page.
+---
 
-## Prerequisites (Kali/Debian/Ubuntu)
+## Quick Start (Docker, recommended)
+
+```bash
+docker compose build
+SECRET_KEY=$(openssl rand -hex 32) docker compose up -d
+# open http://localhost:18080
+```
+
+- Uses **named volumes** (no host permission drama)
+- Container exposes port 8000 → host **18080**
+- Includes `nmap`, `ansible`, `git` and all Python deps
+- CSRF/session stable via `SECRET_KEY`
+
+Logs:
+```bash
+docker compose logs -f
+```
+
+Tear down:
+```bash
+docker compose down
+```
+
+---
+
+## Bare-metal Install (Kali/Debian/Ubuntu)
+
 ```bash
 sudo apt update
-sudo apt install -y   ansible   nmap   git   python3-venv python3-dev build-essential
-```
-
-## Option B — Keep Ansible in the project venv
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
+sudo apt install -y python3-venv python3-dev build-essential nmap git
+python3 -m venv .venv && . .venv/bin/activate
 pip install --upgrade pip
-pip install "ansible-core>=2.16,<2.18" "ansible>=9,<10"
 pip install -r requirements.txt
-```
 
-## Quickstart
-```bash
-make install
-make run
+# Optional (faster SYN/UDP scans without sudo)
+sudo setcap cap_net_raw,cap_net_admin,cap_net_bind_service+eip $(which nmap)
+
+export SECRET_KEY=$(openssl rand -hex 32)
+export SQLITE="$(pwd)/data/ansiaudit.db"
+mkdir -p data logs content
+python -c "from app.app import create_app; create_app()"
 # open http://127.0.0.1:8000
 ```
 
-### Nmap OS detection
-Grant capabilities (or run scans with sudo):
-```bash
-sudo setcap cap_net_raw,cap_net_admin,cap_net_bind_service+eip $(which nmap)
-```
+---
 
-## How to use
-1. **Preflight** — verify environment.
-2. **Content** — fetch ansible-lockdown roles (e.g., `UBUNTU22-CIS`).
-3. **Scan** — discover assets.
-4. **Assets** — set credentials.
-5. **AUDIT** → **Report** → **Remediate** → **Change Plan**.
-6. **Bulk** — run many hosts with live progress.
-7. **Schedules** — recurring audits with notifications.
+## Features delivered here
+- **Preflight** page with inline fix suggestions & one-click re-check.
+- **Ports** page:
+  - Select multiple targets
+  - TCP/UDP scanning (custom lists, common profiles)
+  - `-sV` service version detection
+  - **Saved Profiles**
+  - **Timing** `T0..T5` and **Host-timeout** controls
+  - Live **progress** page with summaries
+  - Per-host artefacts: HTML, CSV, JSON, XML under `data/artifacts/`
 
-## Docker (optional)
-Install Ansible in image:
-```
-RUN pip install --no-cache-dir -r requirements.txt \
-    && pip install --no-cache-dir "ansible-core>=2.16,<2.18" "ansible>=9,<10"
-```
+---
 
-## Preflight (first run)
-Use **Preflight** in the navbar to validate your environment:
-- Binaries present (`ansible-playbook`, `ansible`, `nmap`, `git`)
-- Nmap capabilities for OS detection
-- Python modules
-- Writable data/logs/content paths
-- ansible-lockdown roles present
+## CSRF & Security
+- CSRF tokens are auto-injected into all POST forms.
+- Set a stable `SECRET_KEY` in Docker or env to keep sessions valid across restarts.
 
+---
 
-### Preflight enhancements
-- **Inline fix suggestions**: failing checks list specific commands to copy-paste.
-- **One-click re-check**: run Preflight again without reloading the whole page.
+## Troubleshooting
 
+**Port already in use**
+- Change host port in compose (`18080:8000`), or run bare-metal with a different `PORT`.
 
-## Ports page (TCP/UDP)
-Use **Ports** to scan open services on selected or bulk targets.
-- Profiles: TCP top common, TCP top 1–1024, UDP common, or custom port lists/ranges.
-- Optional **service version detection** (-sV).
-- Results are saved per-host under `data/artifacts/ports_*` with `nmap.xml`, `summary.json`, `ports.csv`, and `report.html`.
-- Bulk runs have a live **progress page** with quick summaries and links to per-host reports.
-
-**Notes**
-- UDP scanning may need elevated privileges and is slower by nature; consider focusing on common UDP ports.
-- You can run the app as your user and grant Nmap capabilities to support advanced scans:
+**“unable to open database file”**
+- Compose uses **named volumes** by default. If bind-mounting, ensure paths are writable:
   ```bash
-  sudo setcap cap_net_raw,cap_net_admin,cap_net_bind_service+eip $(which nmap)
+  mkdir -p data logs content && sudo chmod -R 0777 data logs content
   ```
 
+**CSRF token missing**
+- Ensure your container has the updated templates; rebuild or bind-mount `app/` for dev.
 
-### Saved Port Profiles & Timing
-- Create named **Port Profiles** with TCP/UDP lists, `-sV`, **timing (T0–T5)**, and **host-timeout**.
-- Apply a saved profile from the **Ports** page or delete outdated ones.
-- Use timing to throttle aggressiveness (T0 slow/stealth → T5 fastest). Host-timeout accepts values like `90s`, `2m`, `1h`.
+**ENTRYPOINT conflicts with run.sh**
+- Our Dockerfile runs Python directly; if you use an older image, override with `--entrypoint python` as a quick fix.
+
+---
+
+## Roadmap
+- Baseline/diff for Ports jobs (drift detection).
+- Named target sets (host groups).
+- Full AUDIT/Remediate UI (per-control evidence) and CAB bundle integration (add your ansible roles/inventory).
+
+## License
+Apache-2.0

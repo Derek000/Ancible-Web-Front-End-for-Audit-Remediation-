@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 {% block content %}
 <h2>TCP/UDP Port Scan</h2>
@@ -56,7 +55,6 @@
 <form method="post" action="{{ url_for('ui.ports_profile_save') }}">
   <label>Name <input type="text" name="profile_name" required></label>
   <label>Description <input type="text" name="profile_desc" placeholder="e.g., Incident UDP quick sweep"></label>
-  <!-- Hidden mirrors of current form to capture settings -->
   <input type="hidden" name="tcp_profile" id="sp_tcp_profile">
   <input type="hidden" name="tcp_custom" id="sp_tcp_custom">
   <input type="hidden" name="udp_profile" id="sp_udp_profile">
@@ -84,7 +82,6 @@ async function applyProfile(id){
   const r = await fetch(`/api/ports/profile/${id}`);
   if (!r.ok) return;
   const p = await r.json();
-  // Populate custom fields and set selectors to 'custom' if given
   if (p.tcp_ports){ document.getElementById('tcp_profile').value = 'custom'; document.getElementById('tcp_custom').value = p.tcp_ports; }
   if (p.udp_ports){ document.getElementById('udp_profile').value = 'custom'; document.getElementById('udp_custom').value = p.udp_ports; }
   document.getElementById('version').checked = !!p.version_probe;

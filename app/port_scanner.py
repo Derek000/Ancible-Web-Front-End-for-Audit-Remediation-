@@ -13,10 +13,8 @@ class PortScanner:
             cmd += ["-sU", "-p", udp_ports]
         if version:
             cmd += ["-sV"]
-        if timing:
-            # timing like 'T3', 'T4'
-            if timing.startswith('T'):
-                cmd += [f"-T{timing[1:]}" ]
+        if timing and timing.startswith("T"):
+            cmd += [f"-T{timing[1:]}"]
         if host_timeout:
             cmd += ["--host-timeout", str(host_timeout)]
         cmd += [ip]
@@ -62,24 +60,16 @@ class PortScanner:
 
         open_tcp, open_udp = self._parse_xml(out)
 
-        # save JSON
-        summary = {
-            "ip": ip, "tcp_ports": tcp_ports, "udp_ports": udp_ports, "version_probe": version,
-            "open_tcp": open_tcp, "open_udp": open_udp, "return_code": rc
-        }
+        summary = {"ip": ip, "tcp_ports": tcp_ports, "udp_ports": udp_ports, "version_probe": version,
+                   "open_tcp": open_tcp, "open_udp": open_udp, "return_code": rc}
         with open(os.path.join(outdir, "summary.json"), "w") as f:
             json.dump(summary, f, indent=2)
 
-        # CSV
         with open(os.path.join(outdir, "ports.csv"), "w", newline="") as f:
-            w = csv.writer(f)
-            w.writerow(["protocol","port","service","product","version"])
-            for r in open_tcp:
-                w.writerow(["tcp", r["port"], r["service"], r["product"], r["version"]])
-            for r in open_udp:
-                w.writerow(["udp", r["port"], r["service"], r["product"], r["version"]])
+            w = csv.writer(f); w.writerow(["protocol","port","service","product","version"])
+            for r in open_tcp: w.writerow(["tcp", r["port"], r["service"], r["product"], r["version"]])
+            for r in open_udp: w.writerow(["udp", r["port"], r["service"], r["product"], r["version"]])
 
-        # HTML report
         html = ["<!doctype html><html><head><meta charset='utf-8'><title>Port Report — "+ip+"</title>",
                 "<link rel='stylesheet' href='../static/app.css'></head><body>",
                 f"<header><h1>Port Report — {ip}</h1></header>"]
@@ -95,6 +85,7 @@ class PortScanner:
         html.append(table("Open UDP Ports", open_udp, "udp"))
         html.append("</body></html>")
         with open(os.path.join(outdir, "report.html"), "w") as f:
-            f.write("\n".join(html))
+            f.write("
+".join(html))
 
         return outdir, open_tcp, open_udp, rc

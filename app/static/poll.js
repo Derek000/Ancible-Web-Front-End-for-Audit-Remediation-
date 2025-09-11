@@ -28,14 +28,9 @@ async function runPreflight(buttonId, tableBodyId, statusId) {
       const ok = c.ok ? "OK" : "Fail";
       const statusColor = c.ok ? "var(--ok)" : "var(--err)";
       const cmdsHtml = (c.fix && c.fix.cmds && c.fix.cmds.length) ?
-        c.fix.cmds.map((cmd, i) => `<div class="cmd"><code>${cmd}</code> <button onclick="copyText(this.previousSibling.innerText)">Copy</button></div>`).join("") : "";
+        c.fix.cmds.map(cmd => `<div class="cmd"><code>${cmd}</code> <button onclick="copyText('${cmd.replace(/'/g,"\'")}')">Copy</button></div>`).join("") : "";
       const tipHtml = (c.fix && c.fix.tip) ? `<div class="tip">${c.fix.tip}</div>` : "";
-      tr.innerHTML = `
-        <td>${c.category}</td>
-        <td>${c.name}</td>
-        <td><span style="color:${statusColor}">${ok}</span></td>
-        <td><code>${c.detail || ""}</code>${tipHtml}${cmdsHtml}</td>
-      `;
+      tr.innerHTML = `<td>${c.category}</td><td>${c.name}</td><td><span style="color:${statusColor}">${ok}</span></td><td><code>${c.detail || ""}</code>${tipHtml}${cmdsHtml}</td>`;
       tbody.appendChild(tr);
     }
     const overall = data.overall_ok ? "<strong style='color:var(--ok)'>OK</strong>" : "<strong style='color:var(--err)'>Attention needed</strong>";

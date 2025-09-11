@@ -1,33 +1,34 @@
-import os, logging
+import os
 from flask import Flask
-from .security import apply_security_headers, csrf, load_env
 from .db import init_db
 from .routes.ui import ui_bp
 from .routes.api import api_bp
-from .jobs import job_manager
+from flask_wtf.csrf import CSRFProtect, generate_csrf
+
+csrf = CSRFProtect()
 
 def create_app():
-    import json as _json
-    load_env()
-    app = Flask(__name__, template_folder="templates", static_folder="static")
-    app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", os.urandom(32))
-    app.config["WTF_CSRF_TIME_LIMIT"] = None
-
-    # Logging
-    os.makedirs("logs", exist_ok=True)
-    logging.basicConfig(level=os.environ.get("LOG_LEVEL","INFO"))
+    app = Flask(__name__, static_folder="static", template_folder="templates")
+    app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or "dev-change-me"
+    app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{os.environ.get('SQLITE', os.path.join(os.getcwd(), 'data', 'ansiaudit.db'))}"
+    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
     csrf.init_app(app)
-    apply_security_headers(app)
     init_db(app)
 
-    app.register_blueprint(ui_bp)
+    # Jinja filter used by ports table
+    import json as _json
     app.jinja_env.filters['fromjson'] = lambda s: _json.loads(s or '[]')
+
+    @app.context_processor
+    def inject_csrf_token():
+        return dict(csrf_token=generate_csrf)
+
+    app.register_blueprint(ui_bp)
     app.register_blueprint(api_bp, url_prefix="/api")
 
-    job_manager.start()
-
+    # Start server
     bind = os.environ.get("BIND", "127.0.0.1")
     port = int(os.environ.get("PORT", "8000"))
-    app.run(host=bind, port=port, threaded=True)
+    app.run(host=bind, port=port)
     return app
